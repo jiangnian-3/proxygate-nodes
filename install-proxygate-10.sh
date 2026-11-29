@@ -47,8 +47,13 @@ echo "--- 确保本机名单服务在跑（直连下载，不走 FlClash） ---"
 curl -sL --max-time 30 "$SERVE_SCRIPT_URL" -o "$HOME/vpn-csv-serve.sh" || { echo "下载 vpn-csv-serve.sh 失败，检查网络。"; exit 1; }
 chmod +x "$HOME/vpn-csv-serve.sh"
 nohup bash "$HOME/vpn-csv-serve.sh" > "$HOME/vpn-csv-serve.log" 2>&1 < /dev/null &
-sleep 3
-if ! curl -sf --max-time 10 "$CSV_URL" -o /dev/null; then
+echo "等本机名单服务起来（最多 30 秒，服务要先直连下载名单再起）..."
+OK=0
+for i in $(seq 1 15); do
+  sleep 2
+  if curl -sf --max-time 10 "$CSV_URL" -o /dev/null; then OK=1; break; fi
+done
+if [ "$OK" -ne 1 ]; then
   echo "本机名单服务没起来，看日志：tail -20 ~/vpn-csv-serve.log"
   exit 1
 fi
