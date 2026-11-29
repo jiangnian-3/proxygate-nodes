@@ -58,6 +58,21 @@ proxies:
 
 proxy-groups:
   - name: "家宽节点"
+    type: select
+    proxies:
+      - "自动选择"
+      - "日本-节点1"
+      - "日本-节点2"
+      - "日本-节点3"
+      - "日本-节点4"
+      - "日本-节点5"
+      - "日本-节点6"
+      - "日本-节点7"
+      - "韩国-节点8"
+      - "日本-节点9"
+      - "日本-节点10"
+      - DIRECT
+  - name: "自动选择"
     type: url-test
     url: http://www.gstatic.com/generate_204
     interval: 60
@@ -73,7 +88,6 @@ proxy-groups:
       - "韩国-节点8"
       - "日本-节点9"
       - "日本-节点10"
-      - DIRECT
 
 rules:
   - DOMAIN-SUFFIX,apikey.casa,DIRECT
