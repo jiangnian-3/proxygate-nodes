@@ -15,43 +15,43 @@ dns:
     - https://doh.pub/dns-query
 
 proxies:
-  - name: "家宽节点1"
+  - name: "日本-节点1"
     type: socks5
     server: 127.0.0.1
     port: 1081
-  - name: "家宽节点2"
+  - name: "日本-节点2"
     type: socks5
     server: 127.0.0.1
     port: 1082
-  - name: "家宽节点3"
+  - name: "日本-节点3"
     type: socks5
     server: 127.0.0.1
     port: 1083
-  - name: "家宽节点4"
+  - name: "日本-节点4"
     type: socks5
     server: 127.0.0.1
     port: 1084
-  - name: "家宽节点5"
+  - name: "日本-节点5"
     type: socks5
     server: 127.0.0.1
     port: 1085
-  - name: "家宽节点6"
+  - name: "日本-节点6"
     type: socks5
     server: 127.0.0.1
     port: 1086
-  - name: "家宽节点7"
+  - name: "日本-节点7"
     type: socks5
     server: 127.0.0.1
     port: 1087
-  - name: "家宽节点8"
+  - name: "韩国-节点8"
     type: socks5
     server: 127.0.0.1
     port: 1088
-  - name: "家宽节点9"
+  - name: "日本-节点9"
     type: socks5
     server: 127.0.0.1
     port: 1089
-  - name: "家宽节点10"
+  - name: "日本-节点10"
     type: socks5
     server: 127.0.0.1
     port: 1090
@@ -60,16 +60,16 @@ proxy-groups:
   - name: "家宽节点"
     type: select
     proxies:
-      - "家宽节点1"
-      - "家宽节点2"
-      - "家宽节点3"
-      - "家宽节点4"
-      - "家宽节点5"
-      - "家宽节点6"
-      - "家宽节点7"
-      - "家宽节点8"
-      - "家宽节点9"
-      - "家宽节点10"
+      - "日本-节点1"
+      - "日本-节点2"
+      - "日本-节点3"
+      - "日本-节点4"
+      - "日本-节点5"
+      - "日本-节点6"
+      - "日本-节点7"
+      - "韩国-节点8"
+      - "日本-节点9"
+      - "日本-节点10"
       - DIRECT
 
 rules:
