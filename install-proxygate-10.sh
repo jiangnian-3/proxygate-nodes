@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/bash
-# ProxyGate ×10 节点版（Termux）v4.2 —— 给 FlClash 订阅用的 10 个节点
+# ProxyGate ×10 节点版（Termux）v4.3 —— 给 FlClash 订阅用的 10 个节点
 # FlClash 本身连不了 VPNGate（它没有 OpenVPN），节点只能由 ProxyGate 中转。
 # 所以这里起 N 个 ProxyGate 实例，各占一个 SOCKS5 端口（1081-1090），
 # FlClash 里就能看到 10 个节点，随便挑、自动测速切换。
@@ -19,18 +19,19 @@
 # 各实例连的节点不会撞车。FlClash 里的名字是通用的“家宽节点1-10”，
 # 具体连上哪个节点看脚本输出、或实例网页 127.0.0.1:1808n。
 #
-# v4.2 改动（2026-11-29）：实例改回经 FlClash（7890）拉名单。v4.1 曾改成经主实例
-# 1080 拉名单，但实测主实例明明已连上、经它拉名单的检查还是失败（经隧道拉
-# 1.3MB 名单太慢、或 vpngate.net 不响应来自节点 IP 的请求）；而 FlClash 拉名单
-# 一直是通的（主实例自己就是这么拉的）。另外杀旧进程改成按二进制路径匹配，
-# 旧的 "proxygate -config" 模式杀不掉已跑的实例（22:08 主实例就是这么僵死的）。
+# v4.3 改动（2026-11-29）：名单改走本机直连。经 FlClash（CF 节点）拉名单返回
+# 200 但内容 0 字节，实例拿不到名单；手机直接拉是正常的（200，1.3MB）。所以
+# 名单由 vpn-csv-serve.sh 直连下载、存在本机、经 127.0.0.1:8901 提供；实例的
+# sourceUrl 指到本机，不再经过 FlClash，也不需要 DNS（127.0.0.1 是字面 IP）。
+# 杀旧进程按二进制路径匹配（旧的 "proxygate -config" 模式杀不掉已跑的实例）。
 #
 # 用法：bash install-proxygate-10.sh [个数，默认 3]
 set -e
 
 MAIN_DIR="$HOME/proxygate"
 BASE="$HOME/proxygate-n"
-FLCLASH_PROXY="http://127.0.0.1:7890"
+CSV_URL="http://127.0.0.1:8901/vpn.csv"
+SERVE_SCRIPT_URL="https://raw.githubusercontent.com/jiangnian-3/proxygate-nodes/main/vpn-csv-serve.sh"
 COUNT=10
 RUN="${1:-3}"
 
@@ -42,12 +43,16 @@ if [ ! -f "$MAIN_DIR/config.json" ]; then
   exit 1
 fi
 
-echo "--- 检查 FlClash 代理（应返回 200，新实例经它拉名单） ---"
-if ! curl -sf --max-time 20 -x "$FLCLASH_PROXY" "http://www.vpngate.net/api/iphone/" -o /dev/null; then
-  echo "FlClash 代理不通：检查 FlClash 是否在跑、订阅是否正常，再跑本脚本。"
+echo "--- 确保本机名单服务在跑（直连下载，不走 FlClash） ---"
+curl -sL --max-time 30 "$SERVE_SCRIPT_URL" -o "$HOME/vpn-csv-serve.sh" || { echo "下载 vpn-csv-serve.sh 失败，检查网络。"; exit 1; }
+chmod +x "$HOME/vpn-csv-serve.sh"
+nohup bash "$HOME/vpn-csv-serve.sh" > "$HOME/vpn-csv-serve.log" 2>&1 < /dev/null &
+sleep 3
+if ! curl -sf --max-time 10 "$CSV_URL" -o /dev/null; then
+  echo "本机名单服务没起来，看日志：tail -20 ~/vpn-csv-serve.log"
   exit 1
 fi
-echo "FlClash 代理通"
+echo "本机名单服务通：$CSV_URL"
 
 termux-wake-lock 2>/dev/null || true
 
@@ -69,12 +74,13 @@ for i in $(seq 1 $COUNT); do
   ln "$MAIN_DIR/proxygate" "$DIR/proxygate" 2>/dev/null || cp "$MAIN_DIR/proxygate" "$DIR/proxygate"
   chmod +x "$DIR/proxygate"
   cp "$MAIN_DIR/config.json" "$DIR/config.json"
-  CFG="$DIR/config.json" SPORT="$SPORT" WPORT="$WPORT" BUCKET="$BUCKET" python3 - <<'PYEOF'
+  CFG="$DIR/config.json" SPORT="$SPORT" WPORT="$WPORT" BUCKET="$BUCKET" CSV_URL="$CSV_URL" python3 - <<'PYEOF'
 import json, os
 cfg = os.environ['CFG']
 d = json.load(open(cfg))
 d['socks5']['listenAddress'] = "127.0.0.1:" + os.environ['SPORT']
 d['web']['listenAddress'] = "127.0.0.1:" + os.environ['WPORT']
+d['sourceUrl'] = os.environ['CSV_URL']
 base = '(node.countryShort === "JP" || node.countryShort === "KR") && node.score > 1000000 && node.uptimeMs > 36000000 && node.sessions < 100 && node.pingMs > 0 && node.pingMs < 50 && node.speedBps > 50000000'
 d['filterExpression'] = base + ' && parseInt(node.ip.split(".")[3]) % 10 === ' + os.environ['BUCKET']
 d['selectionMode'] = 'score'
@@ -84,10 +90,8 @@ PYEOF
   cd "$DIR"
   PROXYGATE_WEB_LISTEN_ADDRESS="127.0.0.1:$WPORT" \
   PROXYGATE_SOCKS5_LISTEN_ADDRESS="127.0.0.1:$SPORT" \
-  HTTP_PROXY="$FLCLASH_PROXY" \
-  HTTPS_PROXY="$FLCLASH_PROXY" \
   NO_PROXY="127.0.0.1,localhost" \
-  nohup "$DIR/proxygate" -config ./config.json > proxygate.log 2>&1 < /dev/null &
+  nohup env -u HTTP_PROXY -u HTTPS_PROXY "$DIR/proxygate" -config ./config.json > proxygate.log 2>&1 < /dev/null &
   cd "$HOME"
   echo "n$i: 在跑，SOCKS5 127.0.0.1:$SPORT，网页 127.0.0.1:$WPORT（桶 $BUCKET）"
 done
