@@ -1,0 +1,78 @@
+mixed-port: 7890
+allow-lan: true
+mode: rule
+log-level: info
+ipv6: false
+
+dns:
+  enable: true
+  ipv6: false
+  default-nameserver:
+    - 223.5.5.5
+    - 114.114.114.114
+  nameserver:
+    - https://dns.alidns.com/dns-query
+    - https://doh.pub/dns-query
+
+proxies:
+  - name: "日本 219.100.37.11 162M"
+    type: socks5
+    server: 127.0.0.1
+    port: 1081
+  - name: "日本 219.100.37.173 214M"
+    type: socks5
+    server: 127.0.0.1
+    port: 1082
+  - name: "日本 219.100.37.61 250M"
+    type: socks5
+    server: 127.0.0.1
+    port: 1083
+  - name: "日本 219.100.37.86 240M"
+    type: socks5
+    server: 127.0.0.1
+    port: 1084
+  - name: "日本 219.100.37.106 181M"
+    type: socks5
+    server: 127.0.0.1
+    port: 1085
+  - name: "日本 219.100.37.205 265M"
+    type: socks5
+    server: 127.0.0.1
+    port: 1086
+  - name: "日本 219.100.37.27 214M"
+    type: socks5
+    server: 127.0.0.1
+    port: 1087
+  - name: "日本 219.100.37.90 254M"
+    type: socks5
+    server: 127.0.0.1
+    port: 1088
+  - name: "日本 219.100.37.165 412M"
+    type: socks5
+    server: 127.0.0.1
+    port: 1089
+  - name: "日本 219.100.37.223 210M"
+    type: socks5
+    server: 127.0.0.1
+    port: 1090
+
+proxy-groups:
+  - name: "家宽节点"
+    type: select
+    proxies:
+      - "日本 219.100.37.11 162M"
+      - "日本 219.100.37.173 214M"
+      - "日本 219.100.37.61 250M"
+      - "日本 219.100.37.86 240M"
+      - "日本 219.100.37.106 181M"
+      - "日本 219.100.37.205 265M"
+      - "日本 219.100.37.27 214M"
+      - "日本 219.100.37.90 254M"
+      - "日本 219.100.37.165 412M"
+      - "日本 219.100.37.223 210M"
+      - DIRECT
+
+rules:
+  - GEOIP,CN,DIRECT,no-resolve
+  - GEOSITE,CN,DIRECT
+  - MATCH,家宽节点
