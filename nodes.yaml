@@ -58,7 +58,9 @@ proxies:
 
 proxy-groups:
   - name: "家宽节点"
-    type: select
+    type: fallback
+    url: http://www.gstatic.com/generate_204
+    interval: 60
     proxies:
       - "日本-节点1"
       - "日本-节点2"
