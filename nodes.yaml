@@ -73,6 +73,7 @@ proxy-groups:
       - DIRECT
 
 rules:
+  - DOMAIN-SUFFIX,apikey.casa,DIRECT
   - GEOIP,CN,DIRECT,no-resolve
   - GEOSITE,CN,DIRECT
   - MATCH,家宽节点
