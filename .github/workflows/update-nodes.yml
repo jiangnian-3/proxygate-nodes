@@ -1,0 +1,59 @@
+name: Update nodes
+on:
+  schedule:
+    - cron: '0 */6 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch VPNGate list and rank top 10
+        run: |
+          curl -s -A "Mozilla/5.0" --max-time 60 "http://www.vpngate.net/api/iphone/" -o /tmp/vpngate.csv
+          python3 - <<'PYEOF'
+          import csv
+          rows=[]
+          with open('/tmp/vpngate.csv', encoding='utf-8', errors='ignore') as f:
+              lines=[l for l in f if not l.startswith(('*','#')) and l.strip()]
+          for c in csv.reader(lines):
+              if len(c)<14: continue
+              try:
+                  rows.append(dict(ip=c[1],score=int(c[2]),ping=int(c[3]),speed=int(c[4]),country=c[5],cc=c[6],sessions=int(c[7]),uptime=int(c[8])))
+              except ValueError:
+                  continue
+          def qf(x):
+              return (x['cc'] in ('JP','KR') and x['score']>1000000 and x['uptime']>36000000
+                      and x['sessions']<100 and x['ping']>0 and x['ping']<50 and x['speed']>50000000)
+          passed=[x for x in rows if qf(x)]
+          top=sorted(passed, key=lambda x:(x['score'],x['speed']), reverse=True)[:10]
+          region={'JP':'日本','KR':'韩国'}
+          lines=[]
+          lines += ['mixed-port: 7890','allow-lan: true','mode: rule','log-level: info','ipv6: false','',
+           'dns:','  enable: true','  ipv6: false','  default-nameserver:','    - 223.5.5.5','    - 114.114.114.114',
+           '  nameserver:','    - https://dns.alidns.com/dns-query','    - https://doh.pub/dns-query','',
+           'proxies:']
+          names=[]
+          for i,x in enumerate(top,1):
+              name=f"{region.get(x['cc'],x['cc'])} {x['ip']} {int(x['speed']/1e6)}M"
+              names.append(name)
+              lines.append(f'  - name: "{name}"')
+              lines.append('    type: socks5')
+              lines.append('    server: 127.0.0.1')
+              lines.append(f'    port: {1080+i}')
+          lines += ['','proxy-groups:','  - name: "家宽节点"','    type: select','    proxies:']
+          for n in names:
+              lines.append(f'      - "{n}"')
+          lines += ['      - DIRECT','','rules:','  - DOMAIN-SUFFIX,apikey.casa,DIRECT','  - GEOIP,CN,DIRECT,no-resolve','  - GEOSITE,CN,DIRECT','  - MATCH,家宽节点']
+          open('nodes.yaml','w').write('\n'.join(lines)+'\n')
+          print('top10:', ', '.join(names))
+          PYEOF
+      - name: Commit and push if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add nodes.yaml
+          git diff --cached --quiet || git commit -m "Auto-update top-10 $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          git push
